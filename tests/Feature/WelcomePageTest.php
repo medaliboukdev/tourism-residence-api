@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class WelcomePageTest extends TestCase
@@ -15,16 +14,12 @@ class WelcomePageTest extends TestCase
             ->assertSee('/api/residences');
     }
 
-    public function test_welcome_page_links_to_the_api_when_the_route_is_registered(): void
+    public function test_welcome_page_links_to_the_api_documentation_in_the_local_environment(): void
     {
-        Route::get('/api/residences', [
-            'as' => 'api.residences.index',
-            'uses' => static fn () => response()->json([]),
-        ]);
+        $this->app->instance('env', 'local');
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('href="/api/residences"', escape: false)
-            ->assertDontSee('id="api-status"', escape: false);
+            ->assertSee('href="/docs/api"', escape: false);
     }
 }

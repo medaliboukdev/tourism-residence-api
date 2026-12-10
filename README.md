@@ -26,6 +26,20 @@ docker compose -f compose.yaml -f compose.mysql.yaml up --build
 
 Dans le client, utilisez `127.0.0.1:3307`, la base `tourism_residence` et le compte `tourism_app`. `TOURISM_MYSQL_PORT` permet de changer ce port côté machine. Laravel continue à se connecter à `db:3306`.
 
+## Données de démonstration
+
+Une fois le conteneur applicatif démarré, chargez le catalogue de démonstration avec cette commande.
+
+```sh
+docker compose exec app php artisan db:seed --class=CatalogueDemoSeeder
+```
+
+Pour charger le catalogue automatiquement, ajoutez `TOURISM_SEED_DEMO=1` au fichier `.env` local, puis lancez `docker compose up --build`. Le conteneur exécute alors le seeder après les migrations à chaque démarrage. La valeur par défaut `0` réserve le chargement à la commande manuelle.
+
+Sur une base vierge, le seeder crée 7 résidences fictives, 11 hébergements et 13 URL de photos. Le catalogue couvre les types `cottage` et `special`, des promotions, des prix et indices identiques, une rupture de stock et un hébergement sans photo. Les photos sont des illustrations hébergées sur [Pexels](https://www.pexels.com/).
+
+Une résidence dont le nom et la destination existent déjà est ignorée, avec ses hébergements et ses photos. Le seeder se relance ainsi sans dupliquer les entrées et préserve les données existantes.
+
 ## Routes disponibles
 
 | Méthode et chemin | Description |

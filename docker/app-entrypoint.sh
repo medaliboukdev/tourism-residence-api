@@ -16,4 +16,8 @@ printf "APP_KEY=%s\nDB_PASSWORD='%s'\n" "$app_key" "$db_password" > .env
 
 php artisan migrate --force --no-interaction
 
+if [ "${TOURISM_SEED_DEMO:-0}" = "1" ]; then
+    php artisan db:seed --class=CatalogueDemoSeeder --no-interaction
+fi
+
 exec "$@"

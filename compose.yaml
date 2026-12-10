@@ -19,6 +19,7 @@ services:
       DB_DATABASE: tourism_residence
       DB_USERNAME: tourism_app
       DB_COLLATION: utf8mb4_0900_ai_ci
+      TOURISM_SEED_DEMO: "${TOURISM_SEED_DEMO:-0}"
     volumes:
       - app-state:/var/lib/tourism-residence
       - db-credentials:/run/tourism-db:ro

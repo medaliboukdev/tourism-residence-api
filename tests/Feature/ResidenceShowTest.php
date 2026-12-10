@@ -42,6 +42,8 @@ class ResidenceShowTest extends TestCase
         ]);
         PhotoHebergement::factory()->create();
 
+        $this->expectsDatabaseQueryCount(3);
+
         $this->getJson('/api/residences/'.$residence->id)
             ->assertOk()
             ->assertExactJson(['data' => [

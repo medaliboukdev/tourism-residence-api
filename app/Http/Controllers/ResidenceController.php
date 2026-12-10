@@ -40,7 +40,7 @@ class ResidenceController extends Controller
             'hebergements' => static fn (HasMany $hebergements) => $hebergements->orderBy('id'),
             'hebergements.photos',
         ]);
-        $residence->setAttribute('stock_total', $residence->hebergements->sum('stock'));
+        $residence->stock_total = $residence->hebergements->sum('stock');
 
         return new ResidenceDetailResource($residence);
     }

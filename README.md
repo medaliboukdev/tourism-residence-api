@@ -47,6 +47,7 @@ Une résidence dont le nom et la destination existent déjà est ignorée, avec 
 | `GET /` | Accueil et lien vers la référence interactive. |
 | `GET /up` | Vérifie que l’application répond. |
 | `GET /api/residences` | Recherche, tri et pagination des résidences. |
+| `GET /api/residences/{residence}` | Détail d’une résidence, de ses hébergements et de leurs photos. |
 | `GET /docs/api` | Documentation interactive générée par Scramble. |
 | `GET /docs/api.json` | Spécification OpenAPI au format JSON. |
 
@@ -57,6 +58,7 @@ curl http://127.0.0.1:8080/up
 curl 'http://127.0.0.1:8080/api/residences?page=1'
 curl 'http://127.0.0.1:8080/api/residences?nom=terrasses&destination=evian&type_hebergement=cottage'
 curl 'http://127.0.0.1:8080/api/residences?sort=prix&direction=asc&per_page=2'
+curl 'http://127.0.0.1:8080/api/residences/1'
 curl http://127.0.0.1:8080/docs/api.json
 ```
 
@@ -72,6 +74,8 @@ Les filtres `nom`, `destination` et `type_hebergement` sont facultatifs et se co
 | `per_page` | Entier de `1` à `100`, `15` par défaut. |
 
 Les liens de pagination conservent les filtres et les paramètres de tri.
+
+Le détail ajoute `description` et `hebergements` aux champs de la liste. Chaque hébergement expose `id`, `nom`, `type`, `stock`, `capacite_maximale` et `urls_photos`, un tableau d’URL. Un identifiant inconnu renvoie une réponse JSON `404`.
 
 ## Tests
 

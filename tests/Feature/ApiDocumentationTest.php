@@ -33,6 +33,19 @@ class ApiDocumentationTest extends TestCase
             'prix_promo' => ['string', 'null'],
             'stock_total' => 'integer',
         ], array_map(static fn (array $property) => $property['type'], $properties));
+
+        $detail = $response->json('paths./residences/{residence}.get.responses');
+        $this->assertArrayHasKey(200, $detail);
+        $this->assertArrayHasKey(404, $detail);
+
+        $detailProperties = $response->json('components.schemas.ResidenceDetailResource.properties');
+        $this->assertEqualsCanonicalizing([
+            ...array_keys($properties), 'description', 'hebergements',
+        ], array_keys($detailProperties));
+
+        $urlsPhotos = $response->json('components.schemas.HebergementResource.properties.urls_photos');
+        $this->assertSame('array', $urlsPhotos['type']);
+        $this->assertSame('string', $urlsPhotos['items']['type']);
     }
 
     public function test_production_environment_restricts_api_documentation(): void

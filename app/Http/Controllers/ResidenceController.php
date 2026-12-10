@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Data\CriteresRechercheResidence;
 use App\Enums\TriResidence;
 use App\Http\Requests\RechercheResidenceRequest;
+use App\Http\Resources\ResidenceDetailResource;
 use App\Http\Resources\ResidenceResource;
+use App\Models\Residence;
 use App\Queries\RechercheResidences;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ResidenceController extends Controller
@@ -29,5 +32,16 @@ class ResidenceController extends Controller
             ->appends($filtres);
 
         return ResidenceResource::collection($residences);
+    }
+
+    public function show(Residence $residence): ResidenceDetailResource
+    {
+        $residence->load([
+            'hebergements' => static fn (HasMany $hebergements) => $hebergements->orderBy('id'),
+            'hebergements.photos',
+        ]);
+        $residence->loadSum('hebergements as stock_total', 'stock');
+
+        return new ResidenceDetailResource($residence);
     }
 }

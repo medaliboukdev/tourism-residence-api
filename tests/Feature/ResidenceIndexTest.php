@@ -4,23 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Hebergement;
 use App\Models\Residence;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
-use RuntimeException;
+use Tests\Concerns\RefreshMySqlTestDatabase;
 use Tests\TestCase;
 
 class ResidenceIndexTest extends TestCase
 {
-    use RefreshDatabase;
-
-    protected function beforeRefreshingDatabase(): void
-    {
-        $database = DB::connection();
-
-        if ($database->getDriverName() !== 'mysql' || $database->getDatabaseName() !== 'tourism_residence_test') {
-            throw new RuntimeException('Run database tests against the dedicated MySQL database tourism_residence_test.');
-        }
-    }
+    use RefreshMySqlTestDatabase;
 
     public function test_it_lists_residences_with_public_fields_and_total_stock(): void
     {

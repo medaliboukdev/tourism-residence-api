@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\HebergementController;
 use App\Http\Controllers\ResidenceController;
+use App\Http\Middleware\AutoriserEcrituresCatalogueLocal;
 use Illuminate\Support\Facades\Route;
 
 Route::get('residences', [ResidenceController::class, 'index'])->name('api.residences.index');
@@ -9,3 +11,18 @@ Route::get('residences/{residence}', [ResidenceController::class, 'show'])
     ->whereNumber('residence')
     ->name('api.residences.show')
     ->missing(static fn () => response()->json(['message' => 'Résidence introuvable.'], 404));
+
+Route::middleware(AutoriserEcrituresCatalogueLocal::class)->group(function (): void {
+    Route::post('residences', [ResidenceController::class, 'store'])->name('api.residences.store');
+    Route::patch('residences/{residence}', [ResidenceController::class, 'update'])
+        ->whereNumber('residence')
+        ->name('api.residences.update');
+
+    Route::post('residences/{residence}/hebergements', [HebergementController::class, 'store'])
+        ->whereNumber('residence')
+        ->name('api.residences.hebergements.store');
+    Route::patch('residences/{residence}/hebergements/{hebergement}', [HebergementController::class, 'update'])
+        ->whereNumber(['residence', 'hebergement'])
+        ->scopeBindings()
+        ->name('api.residences.hebergements.update');
+});

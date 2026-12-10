@@ -2,46 +2,40 @@
 
 namespace App\Http\Controllers;
 
-use App\Data\CriteresRechercheResidence;
-use App\Enums\TriResidence;
+use App\Http\Requests\CreerResidenceRequest;
+use App\Http\Requests\ModifierResidenceRequest;
 use App\Http\Requests\RechercheResidenceRequest;
 use App\Http\Resources\ResidenceDetailResource;
 use App\Http\Resources\ResidenceResource;
 use App\Models\Residence;
-use App\Queries\RechercheResidences;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Services\GestionResidences;
+use App\Services\ListerResidences;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ResidenceController extends Controller
 {
-    public function index(RechercheResidenceRequest $request, RechercheResidences $recherche): AnonymousResourceCollection
+    public function __construct(private readonly GestionResidences $residences) {}
+
+    public function index(RechercheResidenceRequest $request, ListerResidences $listerResidences): AnonymousResourceCollection
     {
-        $filtres = $request->validated();
-        $criteres = new CriteresRechercheResidence(
-            nom: $filtres['nom'] ?? null,
-            destination: $filtres['destination'] ?? null,
-            typeHebergement: $filtres['type_hebergement'] ?? null,
-            tri: isset($filtres['sort']) ? TriResidence::from($filtres['sort']) : TriResidence::Popularite,
-            direction: $filtres['direction'] ?? 'desc',
-            page: (int) ($filtres['page'] ?? 1),
-            parPage: (int) ($filtres['per_page'] ?? CriteresRechercheResidence::PAR_PAGE_PAR_DEFAUT),
-        );
-
-        $residences = $recherche->query($criteres)
-            ->paginate(perPage: $criteres->parPage, page: $criteres->page)
-            ->appends($filtres);
-
-        return ResidenceResource::collection($residences);
+        return ResidenceResource::collection($listerResidences->executer($request->validated()));
     }
 
     public function show(Residence $residence): ResidenceDetailResource
     {
-        $residence->load([
-            'hebergements' => static fn (HasMany $hebergements) => $hebergements->orderBy('id'),
-            'hebergements.photos',
-        ]);
-        $residence->stock_total = $residence->hebergements->sum('stock');
+        return new ResidenceDetailResource($this->residences->chargerDetail($residence));
+    }
 
+    public function store(CreerResidenceRequest $request): ResidenceDetailResource
+    {
+        $residence = $this->residences->creer($request->donnees());
+
+        /** @status 201 */
         return new ResidenceDetailResource($residence);
+    }
+
+    public function update(ModifierResidenceRequest $request, Residence $residence): ResidenceDetailResource
+    {
+        return new ResidenceDetailResource($this->residences->modifier($residence, $request->donnees()));
     }
 }

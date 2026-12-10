@@ -56,4 +56,31 @@ class ApiDocumentationTest extends TestCase
         $this->getJson('/docs/api.json')->assertForbidden();
         $this->get('/')->assertOk()->assertDontSee('href="/docs/api"', escape: false);
     }
+
+    public function test_documentation_distinguishes_creation_and_partial_update(): void
+    {
+        $this->app->instance('env', 'local');
+
+        $response = $this->getJson('/docs/api.json')->assertOk();
+        $paths = $response->json('paths');
+        $schemas = $response->json('components.schemas');
+
+        foreach ([
+            ['/residences', '/residences/{residence}', ['nom', 'destination', 'description', 'indice_popularite', 'prix']],
+            ['/residences/{residence}/hebergements', '/residences/{residence}/hebergements/{hebergement}', ['nom', 'type', 'stock', 'capacite_maximale']],
+        ] as [$collection, $element, $required]) {
+            $creation = $paths[$collection]['post'];
+            $modification = $paths[$element]['patch'];
+
+            $this->assertArrayHasKey(201, $creation['responses']);
+            $this->assertArrayHasKey(200, $modification['responses']);
+            $this->assertArrayHasKey(404, $modification['responses']);
+
+            $schemaCreation = $creation['requestBody']['content']['application/json']['schema']['$ref'];
+            $schemaModification = $modification['requestBody']['content']['application/json']['schema']['$ref'];
+
+            $this->assertEqualsCanonicalizing($required, $schemas[basename($schemaCreation)]['required']);
+            $this->assertSame([], $schemas[basename($schemaModification)]['required'] ?? []);
+        }
+    }
 }

@@ -48,6 +48,10 @@ Une résidence dont le nom et la destination existent déjà est ignorée, avec 
 | `GET /up` | Vérifie que l’application répond. |
 | `GET /api/residences` | Recherche, tri et pagination des résidences. |
 | `GET /api/residences/{residence}` | Détail d’une résidence, de ses hébergements et de leurs photos. |
+| `POST /api/residences` | Crée une résidence. |
+| `PATCH /api/residences/{residence}` | Modifie les champs fournis d’une résidence. |
+| `POST /api/residences/{residence}/hebergements` | Crée un hébergement pour la résidence. |
+| `PATCH /api/residences/{residence}/hebergements/{hebergement}` | Modifie un hébergement de la résidence. |
 | `GET /docs/api` | Documentation interactive générée par Scramble. |
 | `GET /docs/api.json` | Spécification OpenAPI au format JSON. |
 
@@ -77,6 +81,23 @@ Les liens de pagination conservent les filtres et les paramètres de tri.
 
 Le détail ajoute `description` et `hebergements` aux champs de la liste. Chaque hébergement expose `id`, `nom`, `type`, `stock`, `capacite_maximale` et `urls_photos`, un tableau d’URL. Un identifiant inconnu renvoie une réponse JSON `404`.
 
+## Création et modification (bonus)
+
+Dans Compose, les opérations d’écriture sont accessibles en environnement `local`. Elles sont aussi disponibles en `testing` pour PHPUnit. Les autres environnements refusent les écritures. Les créations renvoient `201`, les modifications `200` et les corps invalides `422`. Un hébergement rattaché à une autre résidence donne `404`.
+
+À la création, fournissez `nom`, `destination`, `description`, `indice_popularite` et `prix` pour une résidence. Pour un hébergement, fournissez `nom`, `type`, `stock` et `capacite_maximale`. Les prix acceptent jusqu’à deux décimales. Lors d’un `PATCH`, les champs omis sont conservés. `prix_promo: null` retire la promotion. Pour les photos, `urls_photos` accepte une liste d’URL HTTP ou HTTPS dans l’ordre d’affichage. Une liste fournie remplace la précédente et `[]` retire toutes les photos.
+
+```sh
+curl -X POST 'http://127.0.0.1:8080/api/residences' \
+  -H 'Content-Type: application/json' \
+  -d '{"nom":"Les Terrasses du Lac","destination":"Évian-les-Bains","description":"Au bord du Léman.","indice_popularite":85,"prix":"129.90"}'
+
+# Remplacez 1 et 2 par les identifiants de la résidence et de son hébergement.
+curl -X PATCH 'http://127.0.0.1:8080/api/residences/1/hebergements/2' \
+  -H 'Content-Type: application/json' \
+  -d '{"stock":3,"urls_photos":["https://example.com/photo.jpg"]}'
+```
+
 ## Tests
 
 Exécutez PHPUnit dans un projet Compose dédié. Celui-ci utilise des volumes séparés et la base MySQL `tourism_residence_test`, que les tests peuvent réinitialiser.
@@ -92,5 +113,5 @@ Vérifiez le formatage avec Pint depuis le conteneur applicatif.
 docker compose exec app ./vendor/bin/pint --test
 ```
 
-Les tests couvrent notamment l’accueil, la documentation OpenAPI et la liste des résidences sur MySQL.
+Les tests couvrent l’accueil, la documentation OpenAPI, la liste et le détail des résidences, ainsi que la création, la modification et la validation sur MySQL.
 

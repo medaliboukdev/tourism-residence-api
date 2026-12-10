@@ -1,0 +1,62 @@
+services:
+  app:
+    build: .
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${TOURISM_HTTP_PORT:-8080}:80"
+    environment:
+      APP_NAME: Tourism Residence API
+      APP_ENV: local
+      APP_DEBUG: "false"
+      APP_URL: "http://127.0.0.1:${TOURISM_HTTP_PORT:-8080}"
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: tourism_residence
+      DB_USERNAME: tourism_app
+      DB_COLLATION: utf8mb4_0900_ai_ci
+    volumes:
+      - app-state:/var/lib/tourism-residence
+      - db-credentials:/run/tourism-db:ro
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/up') === false ? 1 : 0);"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  db:
+    image: mysql:8.4
+    entrypoint: ["/bin/bash", "/usr/local/bin/tourism-mysql-entrypoint"]
+    command: ["mysqld", "--datadir=/var/lib/mysql/data"]
+    environment:
+      MYSQL_DATABASE: tourism_residence
+      MYSQL_USER: tourism_app
+      MYSQL_PASSWORD_FILE: /run/tourism-db/password
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_ROOT_PASSWORD_FILE: /var/lib/mysql/.root-password
+      TOURISM_MYSQL_PASSWORD: "${TOURISM_MYSQL_PASSWORD:-}"
+      TOURISM_MYSQL_ROOT_PASSWORD: "${TOURISM_MYSQL_ROOT_PASSWORD:-}"
+    volumes:
+      - db-data:/var/lib/mysql
+      - db-credentials:/run/tourism-db
+      - ./docker/mysql-entrypoint.sh:/usr/local/bin/tourism-mysql-entrypoint:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$$(cat "$$MYSQL_PASSWORD_FILE")" mysql --protocol=TCP
+          --host=127.0.0.1 --user="$$MYSQL_USER" --database="$$MYSQL_DATABASE"
+          --execute='SELECT 1' > /dev/null
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 10s
+
+volumes:
+  app-state:
+  db-credentials:
+  db-data:

@@ -1,59 +1,55 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Tourism Residence API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+API REST pour un catalogue de résidences de tourisme en Europe. Le périmètre prévu couvre la recherche par nom, destination et type d’hébergement, le tri et la pagination, ainsi que la consultation des hébergements et de leurs photos.
 
-## About Laravel
+## Démarrage local
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Installez Docker avec le plugin Docker Compose, puis exécutez cette commande à la racine du dépôt.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+```sh
+docker compose up --build
+```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Ouvrez [la page d’accueil](http://127.0.0.1:8080/). Compose démarre Laravel 12 sur FrankenPHP en mode classique, avec PHP 8.3 et MySQL 8.4. Le build installe les dépendances depuis `composer.lock`. Par défaut, les mots de passe MySQL et la clé Laravel sont générés au premier démarrage. À chaque démarrage, l’application attend que MySQL accepte une connexion, puis applique les migrations en attente.
 
-## Learning Laravel
+L’application écoute sur `127.0.0.1:8080`. La variable `TOURISM_HTTP_PORT` permet de choisir un autre port avant le lancement. MySQL est accessible depuis le réseau interne de Compose. `docker compose down` arrête les services et conserve les données et les clés dans les volumes nommés.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### Configuration MySQL facultative
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Avant la première initialisation, définissez `TOURISM_MYSQL_PASSWORD` pour le compte `tourism_app` et, si souhaité, `TOURISM_MYSQL_ROOT_PASSWORD` pour le compte `root` dans votre `.env` local. Une valeur vide laisse Docker générer le mot de passe. Entourez les valeurs de guillemets simples dans `.env` pour préserver les caractères comme `$` et `#`. Pour rester compatible avec le script d’initialisation de l’image MySQL, utilisez des valeurs sur une seule ligne, sans apostrophe ni barre oblique inverse. Modifier ces variables sur une base existante nécessite une rotation explicite des mots de passe MySQL.
 
-## Laravel Sponsors
+Pour ouvrir MySQL à un client local comme Workbench, lancez Compose avec le fichier facultatif de publication du port.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```sh
+docker compose -f compose.yaml -f compose.mysql.yaml up --build
+```
 
-### Premium Partners
+Dans le client, utilisez `127.0.0.1:3307`, la base `tourism_residence` et le compte `tourism_app`. `TOURISM_MYSQL_PORT` permet de changer ce port côté machine. Laravel continue à se connecter à `db:3306`.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## Routes disponibles
 
-## Contributing
+| Méthode et chemin | Description |
+| --- | --- |
+| `GET /` | Accueil et lien vers la référence interactive. |
+| `GET /up` | Vérifie que l’application répond. |
+| `GET /docs/api` | Documentation interactive générée par Scramble. |
+| `GET /docs/api.json` | Spécification OpenAPI au format JSON. |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+La documentation est accessible dans l’environnement `local`, utilisé par Compose. Scramble ajoute les opérations au fur et à mesure de l’enregistrement des routes de l’API.
 
-## Code of Conduct
+```sh
+curl http://127.0.0.1:8080/up
+curl http://127.0.0.1:8080/docs/api.json
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Tests
 
-## Security Vulnerabilities
+Exécutez les tests PHPUnit et vérifiez le formatage avec Pint depuis le conteneur applicatif.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```sh
+docker compose exec app php artisan test
+docker compose exec app ./vendor/bin/pint --test
+```
 
-## License
+Les tests actuels couvrent l’accueil, la route `/up`, la documentation OpenAPI et son contrôle d’accès.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

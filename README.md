@@ -46,6 +46,7 @@ Une résidence dont le nom et la destination existent déjà est ignorée, avec 
 | --- | --- |
 | `GET /` | Accueil et lien vers la référence interactive. |
 | `GET /up` | Vérifie que l’application répond. |
+| `GET /api/residences` | Recherche, tri et pagination des résidences. |
 | `GET /docs/api` | Documentation interactive générée par Scramble. |
 | `GET /docs/api.json` | Spécification OpenAPI au format JSON. |
 
@@ -53,17 +54,39 @@ La documentation est accessible dans l’environnement `local`, utilisé par Com
 
 ```sh
 curl http://127.0.0.1:8080/up
+curl 'http://127.0.0.1:8080/api/residences?page=1'
+curl 'http://127.0.0.1:8080/api/residences?nom=terrasses&destination=evian&type_hebergement=cottage'
+curl 'http://127.0.0.1:8080/api/residences?sort=prix&direction=asc&per_page=2'
 curl http://127.0.0.1:8080/docs/api.json
 ```
 
+La réponse contient `data`, `links` et `meta`. Chaque résidence dans `data` expose `id`, `nom`, `destination`, `indice_popularite`, `prix`, `prix_promo` et `stock_total`. Les prix sont des chaînes décimales en euros. `prix_promo` vaut `null` en l’absence de promotion. Le champ `stock_total` additionne le stock de tous les hébergements de la résidence.
+
+Les filtres `nom`, `destination` et `type_hebergement` sont facultatifs et se combinent avec `AND`. Le nom et la destination acceptent un fragment de texte, avec une comparaison insensible à la casse et aux accents. Le type attend un code exact en minuscules, par exemple `cottage` ou `eco-lodge`. Les paramètres vides utilisent leur comportement par défaut. Les valeurs invalides renvoient une erreur JSON `422`.
+
+| Paramètre | Valeurs et comportement |
+| --- | --- |
+| `sort` | `popularite` (par défaut), `prix` (prix standard) ou `stock` (stock total, y compris les hébergements hors filtre). |
+| `direction` | `asc` ou `desc` (par défaut). Les égalités sont départagées par identifiant croissant. |
+| `page` | Entier de `1` à `2 147 483 647`, `1` par défaut. |
+| `per_page` | Entier de `1` à `100`, `15` par défaut. |
+
+Les liens de pagination conservent les filtres et les paramètres de tri.
+
 ## Tests
 
-Exécutez les tests PHPUnit et vérifiez le formatage avec Pint depuis le conteneur applicatif.
+Exécutez PHPUnit dans un projet Compose dédié. Celui-ci utilise des volumes séparés et la base MySQL `tourism_residence_test`, que les tests peuvent réinitialiser.
 
 ```sh
-docker compose exec app php artisan test
+docker compose -p tourism-residence-test -f compose.yaml -f compose.test.yaml run --rm --build app php artisan test
+docker compose -p tourism-residence-test -f compose.yaml -f compose.test.yaml down
+```
+
+Vérifiez le formatage avec Pint depuis le conteneur applicatif.
+
+```sh
 docker compose exec app ./vendor/bin/pint --test
 ```
 
-Les tests actuels couvrent l’accueil, la route `/up`, la documentation OpenAPI et son contrôle d’accès.
+Les tests couvrent notamment l’accueil, la documentation OpenAPI et la liste des résidences sur MySQL.
 

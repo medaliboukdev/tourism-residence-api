@@ -12,9 +12,27 @@ class ApiDocumentationTest extends TestCase
 
         $this->get('/docs/api')->assertOk();
 
-        $this->getJson('/docs/api.json')
+        $response = $this->getJson('/docs/api.json')
             ->assertOk()
             ->assertJsonStructure(['openapi', 'info' => ['title', 'version']]);
+
+        $parameters = array_column($response->json('paths./residences.get.parameters'), 'name');
+
+        $this->assertEqualsCanonicalizing([
+            'nom', 'destination', 'type_hebergement', 'sort', 'direction', 'page', 'per_page',
+        ], $parameters);
+
+        $properties = $response->json('components.schemas.ResidenceResource.properties');
+
+        $this->assertEquals([
+            'id' => 'integer',
+            'nom' => 'string',
+            'destination' => 'string',
+            'indice_popularite' => 'integer',
+            'prix' => 'string',
+            'prix_promo' => ['string', 'null'],
+            'stock_total' => 'integer',
+        ], array_map(static fn (array $property) => $property['type'], $properties));
     }
 
     public function test_production_environment_restricts_api_documentation(): void

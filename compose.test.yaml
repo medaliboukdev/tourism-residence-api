@@ -1,0 +1,9 @@
+services:
+  app:
+    environment:
+      APP_ENV: testing
+      DB_DATABASE: tourism_residence_test
+      TOURISM_SEED_DEMO: "0"
+  db:
+    environment:
+      MYSQL_DATABASE: tourism_residence_test

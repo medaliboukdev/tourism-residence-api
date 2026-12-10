@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum TriResidence: string
+enum TriResidenceEnum: string
 {
     case Popularite = 'popularite';
     case Prix = 'prix';

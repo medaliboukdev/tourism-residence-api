@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Data\DonneesHebergement;
+use App\Data\DonneesHebergementData;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreerHebergementRequest extends FormRequest
@@ -24,8 +24,8 @@ class CreerHebergementRequest extends FormRequest
         ];
     }
 
-    public function donnees(): DonneesHebergement
+    public function donnees(): DonneesHebergementData
     {
-        return DonneesHebergement::depuisDonneesValidees($this->validated());
+        return DonneesHebergementData::depuisDonneesValidees($this->validated());
     }
 }

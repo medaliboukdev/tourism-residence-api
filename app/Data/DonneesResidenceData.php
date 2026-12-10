@@ -2,7 +2,7 @@
 
 namespace App\Data;
 
-final readonly class DonneesResidence
+final readonly class DonneesResidenceData
 {
     private function __construct(
         private ?string $nom,

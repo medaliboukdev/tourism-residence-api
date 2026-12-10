@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Data\DonneesResidence;
+use App\Data\DonneesResidenceData;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreerResidenceRequest extends FormRequest
@@ -25,8 +25,8 @@ class CreerResidenceRequest extends FormRequest
         ];
     }
 
-    public function donnees(): DonneesResidence
+    public function donnees(): DonneesResidenceData
     {
-        return DonneesResidence::depuisDonneesValidees($this->validated());
+        return DonneesResidenceData::depuisDonneesValidees($this->validated());
     }
 }

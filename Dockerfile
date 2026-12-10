@@ -4,7 +4,7 @@ FROM dunglas/frankenphp:1-php8.3-bookworm
 
 WORKDIR /app
 
-RUN install-php-extensions pdo_mysql zip
+RUN install-php-extensions pdo_mysql redis zip
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 

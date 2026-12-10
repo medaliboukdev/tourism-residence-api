@@ -2,6 +2,7 @@ services:
   app:
     environment:
       APP_ENV: testing
+      CACHE_STORE: array
       DB_DATABASE: tourism_residence_test
       TOURISM_SEED_DEMO: "0"
   db:

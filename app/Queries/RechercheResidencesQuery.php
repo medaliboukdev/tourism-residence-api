@@ -2,15 +2,15 @@
 
 namespace App\Queries;
 
-use App\Data\CriteresRechercheResidence;
+use App\Data\CriteresRechercheResidenceData;
 use App\Models\Residence;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
-final class RechercheResidences
+final class RechercheResidencesQuery
 {
     /** @return Builder<Residence> */
-    public function query(CriteresRechercheResidence $criteres): Builder
+    public function query(CriteresRechercheResidenceData $criteres): Builder
     {
         $residences = Residence::query()
             ->select(['id', 'nom', 'destination', 'indice_popularite', 'prix', 'prix_promo'])

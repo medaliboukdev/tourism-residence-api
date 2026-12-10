@@ -7,11 +7,11 @@ use App\Http\Requests\ModifierHebergementRequest;
 use App\Http\Resources\HebergementResource;
 use App\Models\Hebergement;
 use App\Models\Residence;
-use App\Services\GestionHebergements;
+use App\Services\GestionHebergementsService;
 
 class HebergementController extends Controller
 {
-    public function __construct(private readonly GestionHebergements $hebergements) {}
+    public function __construct(private readonly GestionHebergementsService $hebergements) {}
 
     public function store(CreerHebergementRequest $request, Residence $residence): HebergementResource
     {

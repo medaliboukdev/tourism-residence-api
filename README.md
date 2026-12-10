@@ -1,6 +1,6 @@
 # Tourism Residence API
 
-API REST pour un catalogue de résidences de tourisme en Europe. Le périmètre prévu couvre la recherche par nom, destination et type d’hébergement, le tri et la pagination, ainsi que la consultation des hébergements et de leurs photos.
+API REST pour un catalogue de résidences de tourisme en Europe. Elle permet de rechercher et trier les résidences, de consulter leurs hébergements et leurs photos, et de gérer le catalogue en local avec les opérations d’écriture du bonus.
 
 ## Démarrage local
 
@@ -10,7 +10,7 @@ Installez Docker avec le plugin Docker Compose, puis exécutez cette commande à
 docker compose up --build
 ```
 
-Ouvrez [la page d’accueil](http://127.0.0.1:8080/). Compose démarre Laravel 12 sur FrankenPHP en mode classique, avec PHP 8.3 et MySQL 8.4. Le build installe les dépendances depuis `composer.lock`. Par défaut, les mots de passe MySQL et la clé Laravel sont générés au premier démarrage. À chaque démarrage, l’application attend que MySQL accepte une connexion, puis applique les migrations en attente.
+Ouvrez [la page d’accueil](http://127.0.0.1:8080/). Compose démarre Laravel 12 sur FrankenPHP en mode classique, avec PHP 8.3, MySQL 8.4 et Redis. Le build installe les dépendances depuis `composer.lock`. Par défaut, les mots de passe MySQL et la clé Laravel sont générés au premier démarrage. À chaque démarrage, l’application attend que MySQL et Redis soient prêts, puis applique les migrations en attente.
 
 L’application écoute sur `127.0.0.1:8080`. La variable `TOURISM_HTTP_PORT` permet de choisir un autre port avant le lancement. MySQL est accessible depuis le réseau interne de Compose. `docker compose down` arrête les services et conserve les données et les clés dans les volumes nommés.
 
@@ -68,6 +68,25 @@ curl http://127.0.0.1:8080/docs/api.json
 
 La réponse contient `data`, `links` et `meta`. Chaque résidence dans `data` expose `id`, `nom`, `destination`, `indice_popularite`, `prix`, `prix_promo` et `stock_total`. Les prix sont des chaînes décimales en euros. `prix_promo` vaut `null` en l’absence de promotion. Le champ `stock_total` additionne le stock de tous les hébergements de la résidence.
 
+Extrait de la liste filtrée par `nom=terrasses`, `destination=evian` et `type_hebergement=cottage`, après chargement des données de démonstration.
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "nom": "Les Terrasses d’Ormeval",
+      "destination": "Évian-les-Bains",
+      "indice_popularite": 92,
+      "prix": "139.90",
+      "prix_promo": "119.90",
+      "stock_total": 5
+    }
+  ],
+  "meta": { "current_page": 1, "per_page": 15, "total": 1 }
+}
+```
+
 Les filtres `nom`, `destination` et `type_hebergement` sont facultatifs et se combinent avec `AND`. Le nom et la destination acceptent un fragment de texte, avec une comparaison insensible à la casse et aux accents. Le type attend un code exact en minuscules, par exemple `cottage` ou `eco-lodge`. Les paramètres vides utilisent leur comportement par défaut. Les valeurs invalides renvoient une erreur JSON `422`.
 
 | Paramètre | Valeurs et comportement |
@@ -80,6 +99,20 @@ Les filtres `nom`, `destination` et `type_hebergement` sont facultatifs et se co
 Les liens de pagination conservent les filtres et les paramètres de tri.
 
 Le détail ajoute `description` et `hebergements` aux champs de la liste. Chaque hébergement expose `id`, `nom`, `type`, `stock`, `capacite_maximale` et `urls_photos`, un tableau d’URL. Un identifiant inconnu renvoie une réponse JSON `404`.
+
+## Redis
+
+Compose démarre Redis 8 sur son réseau interne. Laravel s’y connecte avec `CACHE_STORE=redis` et `REDIS_HOST=redis`. MySQL conserve les données du catalogue. Le cache et les compteurs Redis sont recréés au fil des requêtes après un redémarrage de Redis.
+
+- **Cache de la liste par défaut.** Redis conserve pendant 60 secondes les 15 résultats de la première page sans filtre, triée par popularité décroissante, ainsi que `meta.total`. Une lecture servie depuis le cache n’interroge pas MySQL. Les écritures et le seeder invalident cette entrée après le commit MySQL. Les recherches filtrées et les autres pages sont calculées sur MySQL.
+- **Limitation des requêtes.** Les routes `GET` de liste et de détail partagent un quota de 60 requêtes par minute et par IP. L’API indique le quota restant dans `X-RateLimit-Remaining` et renvoie `429` avec `Retry-After` quand le quota est atteint.
+
+Vérifiez que Redis répond avec `PONG`, puis consultez les en-têtes de la liste.
+
+```sh
+docker compose exec -T redis redis-cli ping
+curl -i 'http://127.0.0.1:8080/api/residences'
+```
 
 ## Création et modification (bonus)
 
@@ -113,5 +146,16 @@ Vérifiez le formatage avec Pint depuis le conteneur applicatif.
 docker compose exec app ./vendor/bin/pint --test
 ```
 
-Les tests couvrent l’accueil, la documentation OpenAPI, la liste et le détail des résidences, ainsi que la création, la modification et la validation sur MySQL.
+Les tests couvrent l’accueil, la documentation OpenAPI, la recherche et le tri, la pagination, le détail et les photos, les opérations d’écriture, l’invalidation du cache et le rate limiting. PHPUnit utilise un cache en mémoire propre à chaque test. La recette dans Compose vérifie la connexion effective à Redis.
+
+## Limites connues
+
+- Les opérations d’écriture servent à la démonstration locale. En production, leur activation demanderait une authentification et des autorisations adaptées.
+- La recherche par fragment et le tri par stock agrégé peuvent coûter plus cher sur un catalogue volumineux. La pagination par numéro de page implique aussi un décalage de plus en plus coûteux à mesure que le numéro augmente.
+- Les photos sont des URL externes. Leur disponibilité dépend de leur hébergeur.
+- En cas de lecture concurrente avec une écriture, une ancienne valeur peut être remise en cache après l’invalidation. Le TTL de 60 secondes limite sa durée de visibilité.
+
+## Chronologie de l’évaluation (UTC)
+
+La chronologie s’étend du **10 décembre 2026 à 14 h 26 UTC** au **10 décembre 2026 à 18 h 26 UTC**.
 

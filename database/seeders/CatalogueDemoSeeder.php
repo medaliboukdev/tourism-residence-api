@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Residence;
+use App\Services\CacheListeResidencesService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ class CatalogueDemoSeeder extends Seeder
 
     private const PHOTO_SUITE = 'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg?w=1200';
 
-    public function run(): void
+    public function run(CacheListeResidencesService $cache): void
     {
         Cache::store('database')->lock('catalogue-demo', 300)->block(10, function (): void {
             DB::transaction(function (): void {
@@ -26,6 +27,8 @@ class CatalogueDemoSeeder extends Seeder
                 }
             });
         });
+
+        $cache->invaliderApresCommit();
     }
 
     /** @param array<string, mixed> $donnees */

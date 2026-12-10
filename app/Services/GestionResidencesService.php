@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
-use App\Data\DonneesResidence;
+use App\Data\DonneesResidenceData;
 use App\Models\Residence;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-final class GestionResidences
+final class GestionResidencesService
 {
+    public function __construct(private readonly CacheListeResidencesService $cache) {}
+
     public function chargerDetail(Residence $residence): Residence
     {
         $residence->load([
@@ -19,14 +21,18 @@ final class GestionResidences
         return $residence;
     }
 
-    public function creer(DonneesResidence $donnees): Residence
+    public function creer(DonneesResidenceData $donnees): Residence
     {
-        return $this->chargerDetail(Residence::query()->create($donnees->attributs()));
+        $residence = Residence::query()->create($donnees->attributs());
+        $this->cache->invaliderApresCommit();
+
+        return $this->chargerDetail($residence);
     }
 
-    public function modifier(Residence $residence, DonneesResidence $donnees): Residence
+    public function modifier(Residence $residence, DonneesResidenceData $donnees): Residence
     {
         $residence->update($donnees->attributs());
+        $this->cache->invaliderApresCommit();
 
         return $this->chargerDetail($residence);
     }

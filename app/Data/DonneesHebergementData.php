@@ -2,7 +2,7 @@
 
 namespace App\Data;
 
-final readonly class DonneesHebergement
+final readonly class DonneesHebergementData
 {
     /** @param list<string>|null $urlsPhotos */
     private function __construct(

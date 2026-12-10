@@ -5,10 +5,13 @@ use App\Http\Controllers\ResidenceController;
 use App\Http\Middleware\AutoriserEcrituresCatalogueLocal;
 use Illuminate\Support\Facades\Route;
 
-Route::get('residences', [ResidenceController::class, 'index'])->name('api.residences.index');
+Route::get('residences', [ResidenceController::class, 'index'])
+    ->middleware('throttle:catalogue')
+    ->name('api.residences.index');
 
 Route::get('residences/{residence}', [ResidenceController::class, 'show'])
     ->whereNumber('residence')
+    ->middleware('throttle:catalogue')
     ->name('api.residences.show')
     ->missing(static fn () => response()->json(['message' => 'Résidence introuvable.'], 404));
 

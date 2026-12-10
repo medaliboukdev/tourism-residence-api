@@ -8,15 +8,15 @@ use App\Http\Requests\RechercheResidenceRequest;
 use App\Http\Resources\ResidenceDetailResource;
 use App\Http\Resources\ResidenceResource;
 use App\Models\Residence;
-use App\Services\GestionResidences;
-use App\Services\ListerResidences;
+use App\Services\GestionResidencesService;
+use App\Services\ListerResidencesService;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ResidenceController extends Controller
 {
-    public function __construct(private readonly GestionResidences $residences) {}
+    public function __construct(private readonly GestionResidencesService $residences) {}
 
-    public function index(RechercheResidenceRequest $request, ListerResidences $listerResidences): AnonymousResourceCollection
+    public function index(RechercheResidenceRequest $request, ListerResidencesService $listerResidences): AnonymousResourceCollection
     {
         return ResidenceResource::collection($listerResidences->executer($request->validated()));
     }

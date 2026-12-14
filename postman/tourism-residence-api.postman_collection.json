@@ -1,0 +1,1316 @@
+{
+  "info": {
+    "name": "Tourism Residence API - Tests locaux",
+    "description": "Exécuter les six dossiers dans l’ordre avec le Runner sur l’API locale. Les dossiers 5 et 6 suppriment les données créées pendant cette exécution. Une exécution interrompue ou des requêtes envoyées individuellement peuvent laisser des données de test.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Liste et recherche",
+      "item": [
+        {
+          "name": "Lister avec pagination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    pm.test(\"Liste, pagination et total\", () => {",
+                  "        pm.expect(json.data).to.be.an(\"array\").with.lengthOf(2);",
+                  "        pm.expect(json.meta.per_page).to.eql(2);",
+                  "        pm.expect(json.meta.total).to.be.at.least(json.data.length);",
+                  "        pm.expect(json.links.next).to.be.a(\"string\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/residences?per_page=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechercher par nom, destination et type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    pm.test(\"Filtre combine et stock total\", () => {",
+                  "        pm.expect(json.meta.total).to.eql(1);",
+                  "        pm.expect(json.data[0].nom).to.include(\"Ormeval\");",
+                  "        pm.expect(json.data[0].stock_total).to.eql(5);",
+                  "    });",
+                  "    if (json.data.length === 1) pm.collectionVariables.set(\"autreResidenceId\", String(json.data[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/residences?nom=terrasses&destination=evian&type_hebergement=cottage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences"
+              ],
+              "query": [
+                {
+                  "key": "nom",
+                  "value": "terrasses"
+                },
+                {
+                  "key": "destination",
+                  "value": "evian"
+                },
+                {
+                  "key": "type_hebergement",
+                  "value": "cottage"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Ajout",
+      "item": [
+        {
+          "name": "Ajouter une residence",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"cleanupResidenceId\", \"\");",
+                  "pm.variables.set(\"cleanupOrigin\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    pm.test(\"Residence creee sans hebergement\", () => {",
+                  "        pm.expect(json.data.id).to.be.a(\"number\");",
+                  "        pm.expect(json.data.stock_total).to.eql(0);",
+                  "        pm.expect(json.data.prix).to.eql(\"129.90\");",
+                  "    });",
+                  "    pm.collectionVariables.set(\"residenceId\", String(json.data.id));",
+                  "    if (Number.isSafeInteger(json.data.id) && json.data.id > 0) {",
+                  "        pm.variables.set(\"cleanupResidenceId\", String(json.data.id));",
+                  "        pm.variables.set(\"cleanupOrigin\", pm.variables.get(\"baseUrl\"));",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Residence QA Postman\",\n  \"destination\": \"Annecy\",\n  \"description\": \"Residence de test Postman\",\n  \"indice_popularite\": 80,\n  \"prix\": \"129.90\",\n  \"prix_promo\": \"99.90\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/residences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ajouter un hebergement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    pm.test(\"Hebergement cree avec son stock et sa photo\", () => {",
+                  "        pm.expect(json.data.id).to.be.a(\"number\");",
+                  "        pm.expect(json.data.stock).to.eql(4);",
+                  "        pm.expect(json.data.photos.map(photo => photo.url)).to.eql([\"https://example.com/photo.jpg\"]);",
+                  "    });",
+                  "    pm.collectionVariables.set(\"hebergementId\", String(json.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Cottage QA\",\n  \"type\": \"cottage\",\n  \"stock\": 4,\n  \"capacite_maximale\": 2,\n  \"urls_photos\": [\n    \"https://example.com/photo.jpg\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{residenceId}}/hebergements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{residenceId}}",
+                "hebergements"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verifier la creation dans le detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    pm.test(\"Detail et somme du stock\", () => {",
+                  "        pm.expect(json.data.stock_total).to.eql(4);",
+                  "        pm.expect(json.data.hebergements).to.have.lengthOf(1);",
+                  "        pm.expect(String(json.data.hebergements[0].id)).to.eql(pm.collectionVariables.get(\"hebergementId\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{residenceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{residenceId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Modification",
+      "item": [
+        {
+          "name": "Retirer la promotion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    pm.test(\"PATCH conserve le prix standard\", () => {",
+                  "        pm.expect(json.data.prix_promo).to.eql(null);",
+                  "        pm.expect(json.data.prix).to.eql(\"129.90\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prix_promo\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{residenceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{residenceId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mettre le stock a zero et retirer les photos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    pm.test(\"Stock et photos modifies\", () => {",
+                  "        pm.expect(json.data.stock).to.eql(0);",
+                  "        pm.expect(json.data.photos).to.eql([]);",
+                  "        pm.expect(json.data.capacite_maximale).to.eql(2);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock\": 0,\n  \"urls_photos\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{residenceId}}/hebergements/{{hebergementId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{residenceId}}",
+                "hebergements",
+                "{{hebergementId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verifier le detail apres modification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    pm.test(\"Modifications visibles dans le detail\", () => {",
+                  "        pm.expect(json.data.prix_promo).to.eql(null);",
+                  "        pm.expect(json.data.stock_total).to.eql(0);",
+                  "        pm.expect(json.data.hebergements[0].photos).to.eql([]);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{residenceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{residenceId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Cas invalides",
+      "item": [
+        {
+          "name": "Refuser un tri inconnu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "if (pm.response.code === 422) {",
+                  "    const json = pm.response.json();",
+                  "    pm.test(\"Erreur sur le parametre sort\", () => pm.expect(json.errors).to.have.property(\"sort\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/residences?sort=nom",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "nom"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refuser une residence sans champs obligatoires",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "if (pm.response.code === 422) {",
+                  "    const json = pm.response.json();",
+                  "    pm.test(\"Erreur sur le nom\", () => pm.expect(json.errors).to.have.property(\"nom\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/residences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refuser une capacite nulle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "if (pm.response.code === 422) {",
+                  "    const json = pm.response.json();",
+                  "    pm.test(\"Erreur sur la capacite\", () => pm.expect(json.errors).to.have.property(\"capacite_maximale\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"capacite_maximale\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{residenceId}}/hebergements/{{hebergementId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{residenceId}}",
+                "hebergements",
+                "{{hebergementId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refuser un hebergement sous une autre residence",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{autreResidenceId}}/hebergements/{{hebergementId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{autreResidenceId}}",
+                "hebergements",
+                "{{hebergementId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Suppression",
+      "item": [
+        {
+          "name": "Créer la résidence temporaire",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.variables.get(\"baseUrl\");",
+                  "const vars = pm.collectionVariables;",
+                  "const keys = [];",
+                  "if (!/^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/.test(base) || false ||",
+                  "    keys.some(k => !/^[1-9]\\d*$/.test(vars.get(k)) || pm.variables.get(k) !== vars.get(k))) {",
+                  "    console.warn(\"Utiliser la même API locale et lancer le dossier 5 dans l’ordre.\");",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "[\"qaResidenceId\",\"qaHebergementId\",\"qaPhotoId\",\"qaOrigin\"].forEach(k => vars.unset(k));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const vars = pm.collectionVariables;",
+                  "    const data = pm.response.json().data;",
+                  "    pm.test(\"Résidence créée\", () => {",
+                  "        pm.expect(data.id).to.be.above(0);",
+                  "        vars.set(\"qaResidenceId\", String(data.id));",
+                  "        vars.set(\"qaOrigin\", pm.variables.get(\"baseUrl\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Résidence QA Suppression\",\n  \"destination\": \"Annecy\",\n  \"description\": \"Residence de test Postman\",\n  \"indice_popularite\": 80,\n  \"prix\": \"129.90\",\n  \"prix_promo\": \"99.90\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/residences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Créer un hébergement avec une photo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.variables.get(\"baseUrl\");",
+                  "const vars = pm.collectionVariables;",
+                  "const keys = [\"qaResidenceId\"];",
+                  "if (!/^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/.test(base) || vars.get(\"qaOrigin\") !== base ||",
+                  "    keys.some(k => !/^[1-9]\\d*$/.test(vars.get(k)) || pm.variables.get(k) !== vars.get(k))) {",
+                  "    console.warn(\"Utiliser la même API locale et lancer le dossier 5 dans l’ordre.\");",
+                  "    pm.execution.skipRequest();",
+                  "}",
+                  "vars.unset(\"qaHebergementId\");",
+                  "vars.unset(\"qaPhotoId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const vars = pm.collectionVariables;",
+                  "    const data = pm.response.json().data;",
+                  "    pm.test(\"Identifiants de l’hébergement et de la photo\", () => {",
+                  "        pm.expect(data.id).to.be.above(0);",
+                  "        pm.expect(data.photos).to.have.lengthOf(1);",
+                  "        pm.expect(data.photos[0].id).to.be.above(0);",
+                  "        vars.set(\"qaHebergementId\", String(data.id));",
+                  "        vars.set(\"qaPhotoId\", String(data.photos[0].id));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Cottage QA\",\n  \"type\": \"cottage\",\n  \"stock\": 4,\n  \"capacite_maximale\": 2,\n  \"urls_photos\": [\n    \"https://example.com/photo.jpg\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{qaResidenceId}}/hebergements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{qaResidenceId}}",
+                "hebergements"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer la photo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.variables.get(\"baseUrl\");",
+                  "const vars = pm.collectionVariables;",
+                  "const keys = [\"qaResidenceId\",\"qaHebergementId\",\"qaPhotoId\"];",
+                  "if (!/^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/.test(base) || vars.get(\"qaOrigin\") !== base ||",
+                  "    keys.some(k => !/^[1-9]\\d*$/.test(vars.get(k)) || pm.variables.get(k) !== vars.get(k))) {",
+                  "    console.warn(\"Utiliser la même API locale et lancer le dossier 5 dans l’ordre.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) {",
+                  "    const vars = pm.collectionVariables;",
+                  "    pm.test(\"Réponse vide\", () => pm.expect(pm.response.text()).to.eql(\"\"));",
+                  "    vars.unset(\"qaPhotoId\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{qaResidenceId}}/hebergements/{{qaHebergementId}}/photos/{{qaPhotoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{qaResidenceId}}",
+                "hebergements",
+                "{{qaHebergementId}}",
+                "photos",
+                "{{qaPhotoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vérifier que l’hébergement est conservé sans photo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.variables.get(\"baseUrl\");",
+                  "const vars = pm.collectionVariables;",
+                  "const keys = [\"qaResidenceId\"];",
+                  "if (!/^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/.test(base) || vars.get(\"qaOrigin\") !== base ||",
+                  "    keys.some(k => !/^[1-9]\\d*$/.test(vars.get(k)) || pm.variables.get(k) !== vars.get(k))) {",
+                  "    console.warn(\"Utiliser la même API locale et lancer le dossier 5 dans l’ordre.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const vars = pm.collectionVariables;",
+                  "    const data = pm.response.json().data;",
+                  "    pm.test(\"Photo supprimée, stock inchangé\", () => {",
+                  "        pm.expect(data.stock_total).to.eql(4);",
+                  "        pm.expect(String(data.hebergements[0].id)).to.eql(vars.get(\"qaHebergementId\"));",
+                  "        pm.expect(data.hebergements[0].photos).to.eql([]);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{qaResidenceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{qaResidenceId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer l’hébergement",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.variables.get(\"baseUrl\");",
+                  "const vars = pm.collectionVariables;",
+                  "const keys = [\"qaResidenceId\",\"qaHebergementId\"];",
+                  "if (!/^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/.test(base) || vars.get(\"qaOrigin\") !== base ||",
+                  "    keys.some(k => !/^[1-9]\\d*$/.test(vars.get(k)) || pm.variables.get(k) !== vars.get(k))) {",
+                  "    console.warn(\"Utiliser la même API locale et lancer le dossier 5 dans l’ordre.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) {",
+                  "    const vars = pm.collectionVariables;",
+                  "    pm.test(\"Réponse vide\", () => pm.expect(pm.response.text()).to.eql(\"\"));",
+                  "    vars.unset(\"qaHebergementId\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{qaResidenceId}}/hebergements/{{qaHebergementId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{qaResidenceId}}",
+                "hebergements",
+                "{{qaHebergementId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vérifier que le stock total est à zéro",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.variables.get(\"baseUrl\");",
+                  "const vars = pm.collectionVariables;",
+                  "const keys = [\"qaResidenceId\"];",
+                  "if (!/^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/.test(base) || vars.get(\"qaOrigin\") !== base ||",
+                  "    keys.some(k => !/^[1-9]\\d*$/.test(vars.get(k)) || pm.variables.get(k) !== vars.get(k))) {",
+                  "    console.warn(\"Utiliser la même API locale et lancer le dossier 5 dans l’ordre.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const vars = pm.collectionVariables;",
+                  "    const data = pm.response.json().data;",
+                  "    pm.test(\"Résidence sans hébergement\", () => {",
+                  "        pm.expect(data.stock_total).to.eql(0);",
+                  "        pm.expect(data.hebergements).to.eql([]);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{qaResidenceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{qaResidenceId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer la résidence",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.variables.get(\"baseUrl\");",
+                  "const vars = pm.collectionVariables;",
+                  "const keys = [\"qaResidenceId\"];",
+                  "if (!/^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/.test(base) || vars.get(\"qaOrigin\") !== base ||",
+                  "    keys.some(k => !/^[1-9]\\d*$/.test(vars.get(k)) || pm.variables.get(k) !== vars.get(k))) {",
+                  "    console.warn(\"Utiliser la même API locale et lancer le dossier 5 dans l’ordre.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) {",
+                  "    const vars = pm.collectionVariables;",
+                  "    pm.test(\"Réponse vide\", () => pm.expect(pm.response.text()).to.eql(\"\"));",
+                  "    ",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{qaResidenceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{qaResidenceId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vérifier que la résidence est introuvable",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.variables.get(\"baseUrl\");",
+                  "const vars = pm.collectionVariables;",
+                  "const keys = [\"qaResidenceId\"];",
+                  "if (!/^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/.test(base) || vars.get(\"qaOrigin\") !== base ||",
+                  "    keys.some(k => !/^[1-9]\\d*$/.test(vars.get(k)) || pm.variables.get(k) !== vars.get(k))) {",
+                  "    console.warn(\"Utiliser la même API locale et lancer le dossier 5 dans l’ordre.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "if (pm.response.code === 404) {",
+                  "    const vars = pm.collectionVariables;",
+                  "    ",
+                  "    vars.unset(\"qaResidenceId\");",
+                  "    vars.unset(\"qaOrigin\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{qaResidenceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{qaResidenceId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Exécuter dans l’ordre en local. Ce scénario crée une résidence, un hébergement et une photo, puis les supprime. Les identifiants sont indépendants des autres dossiers."
+    },
+    {
+      "name": "6. Nettoyage automatique",
+      "item": [
+        {
+          "name": "Supprimer la résidence créée au dossier 2 et ses hébergements",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.get(\"cleanupResidenceId\");",
+                  "const base = pm.variables.get(\"baseUrl\");",
+                  "if (!/^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(base) ||",
+                  "    base !== pm.variables.get(\"cleanupOrigin\") ||",
+                  "    !/^[1-9]\\d*$/.test(id) || id !== pm.collectionVariables.get(\"residenceId\")) {",
+                  "    console.warn(\"Aucune résidence locale créée par cette exécution à nettoyer.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Suppression en cascade de la résidence de test\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Réponse vide\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{cleanupResidenceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{cleanupResidenceId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vérifier la disparition de la résidence de test",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.get(\"cleanupResidenceId\");",
+                  "const base = pm.variables.get(\"baseUrl\");",
+                  "if (!/^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(base) ||",
+                  "    base !== pm.variables.get(\"cleanupOrigin\") ||",
+                  "    !/^[1-9]\\d*$/.test(id) || id !== pm.collectionVariables.get(\"residenceId\")) {",
+                  "    console.warn(\"Aucune résidence locale créée par cette exécution à nettoyer.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Résidence de test introuvable après nettoyage\", () => pm.response.to.have.status(404));",
+                  "if (pm.response.code === 404) {",
+                  "    [\"residenceId\", \"hebergementId\"].forEach(key => pm.collectionVariables.set(key, \"\"));",
+                  "    pm.variables.unset(\"cleanupResidenceId\");",
+                  "    pm.variables.unset(\"cleanupOrigin\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/residences/{{cleanupResidenceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "residences",
+                "{{cleanupResidenceId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "À exécuter avec les autres dossiers dans le Runner. La suppression en cascade concerne uniquement la résidence créée au dossier 2 pendant cette exécution. Le dossier 5 supprime ses propres données."
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "residenceId",
+      "value": ""
+    },
+    {
+      "key": "hebergementId",
+      "value": ""
+    },
+    {
+      "key": "autreResidenceId",
+      "value": ""
+    },
+    {
+      "key": "qaResidenceId",
+      "value": ""
+    },
+    {
+      "key": "qaHebergementId",
+      "value": ""
+    },
+    {
+      "key": "qaPhotoId",
+      "value": ""
+    },
+    {
+      "key": "qaOrigin",
+      "value": ""
+    }
+  ]
+}

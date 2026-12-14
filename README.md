@@ -178,6 +178,23 @@ Chaque suppression réussie renvoie `204` sans corps. Une ressource absente, dé
 
 ## Tests
 
+### Tester l’API locale avec Postman
+
+La [collection Postman](postman/tourism-residence-api.postman_collection.json) utilise la base locale de l’application. Elle vérifie la recherche, les créations, les modifications, les erreurs attendues et les suppressions. La démo publique est en lecture seule.
+
+1. Démarrez l’application et chargez les [données de démonstration](#données-de-démonstration). Les tests de recherche supposent que le stock des Terrasses d’Ormeval à Évian est resté à 5.
+2. Dans l’application de bureau Postman, cliquez sur **Import** et sélectionnez `postman/tourism-residence-api.postman_collection.json`.
+3. Ouvrez **Tourism Residence API - Tests locaux**. Dans **Variables**, vérifiez que `baseUrl` vaut `http://127.0.0.1:8080`, sans barre oblique finale. Si vous avez changé `TOURISM_HTTP_PORT`, adaptez le port. Aucun environnement Postman n’est nécessaire.
+4. Cliquez sur **Run** au niveau de la collection. Gardez les six dossiers dans l’ordre, sélectionnez une seule itération et lancez l’exécution.
+
+Le résultat attendu est de **22 requêtes exécutées et 41 assertions réussies**. Les réponses `404` et `422` font partie des vérifications.
+
+**Nettoyage automatique.** Le dossier 5 supprime ses propres données. Le dossier 6 supprime la résidence créée au dossier 2, avec ses hébergements et leurs photos en cascade, puis vérifie que sa fiche renvoie `404`. Les identifiants MySQL continuent d’avancer.
+
+Laissez le Runner aller jusqu’au bout. Si vous interrompez l’exécution ou envoyez les requêtes individuellement, des données de test peuvent subsister. Le dossier 6 utilise un identifiant temporaire propre à l’exécution en cours et ne peut donc pas nettoyer une exécution précédente.
+
+### PHPUnit et Pint
+
 Exécutez PHPUnit dans un projet Compose dédié. Celui-ci utilise des volumes séparés et la base MySQL `tourism_residence_test`, que les tests peuvent réinitialiser.
 
 ```sh

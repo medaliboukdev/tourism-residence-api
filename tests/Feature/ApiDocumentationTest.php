@@ -58,6 +58,95 @@ class ApiDocumentationTest extends TestCase
         }
     }
 
+    public function test_request_parameters_and_fields_have_descriptions_and_examples(): void
+    {
+        $this->app->instance('env', 'local');
+        $spec = $this->getJson('/docs/api.json')->assertOk()->json();
+
+        foreach ($spec['paths'] as $path => $operations) {
+            foreach ($operations as $method => $operation) {
+                foreach ($operation['parameters'] ?? [] as $parameter) {
+                    $context = "{$method} {$path} ({$parameter['name']})";
+                    $this->assertNotEmpty($parameter['description'] ?? null, $context);
+                    $this->assertArrayHasKey('example', $parameter, $context);
+                }
+            }
+        }
+
+        foreach (['CreerResidenceRequest', 'ModifierResidenceRequest', 'CreerHebergementRequest', 'ModifierHebergementRequest'] as $schema) {
+            foreach ($spec['components']['schemas'][$schema]['properties'] as $name => $field) {
+                $this->assertNotEmpty($field['description'] ?? null, "{$schema}.{$name}");
+                $this->assertNotEmpty($field['examples'] ?? [], "{$schema}.{$name}");
+            }
+        }
+    }
+
+    public function test_response_fields_have_descriptions_and_typed_examples(): void
+    {
+        $this->app->instance('env', 'local');
+        $schemas = $this->getJson('/docs/api.json')->assertOk()->json('components.schemas');
+
+        foreach (['ResidenceResource', 'ResidenceDetailResource', 'HebergementResource', 'PhotoHebergementResource'] as $schema) {
+            foreach ($schemas[$schema]['properties'] as $name => $field) {
+                $context = "{$schema}.{$name}";
+                $this->assertNotEmpty($field['description'] ?? null, $context);
+                $this->assertNotEmpty($field['examples'] ?? [], $context);
+                foreach ($field['examples'] as $example) {
+                    $this->assertContains(strtolower(gettype($example)), (array) $field['type'], $context);
+                }
+            }
+        }
+
+        $detail = $schemas['ResidenceDetailResource']['properties'];
+        $this->assertMatchesRegularExpression('/^\d+\.\d{2}$/', $detail['prix']['examples'][0]);
+        $this->assertContains(null, $detail['prix_promo']['examples']);
+        $photo = $detail['hebergements']['examples'][0][0]['photos'][0];
+        $this->assertIsInt($photo['id']);
+        $this->assertIsString($photo['url']);
+    }
+
+    public function test_catalogue_errors_document_the_relevant_resource_field_and_retry_delay(): void
+    {
+        $this->app->instance('env', 'local');
+        $paths = $this->getJson('/docs/api.json')->assertOk()->json('paths');
+        $residence = '/residences/{residence}';
+        $hebergement = $residence.'/hebergements/{hebergement}';
+
+        foreach ([
+            [$residence, 'get', 'Résidence'],
+            [$residence, 'patch', 'Résidence'],
+            [$residence, 'delete', 'Résidence'],
+            [$residence.'/hebergements', 'post', 'Résidence'],
+            [$hebergement, 'patch', 'Hébergement'],
+            [$hebergement, 'delete', 'Hébergement'],
+            [$hebergement.'/photos/{photo}', 'delete', 'Photo'],
+        ] as [$path, $method, $resource]) {
+            $response = $paths[$path][$method]['responses'][404];
+            $this->assertStringContainsString('introuvable', $response['description']);
+            $this->assertStringStartsWith($resource, $response['content']['application/json']['example']['message']);
+        }
+
+        foreach ([
+            ['/residences', 'get', 'per_page'],
+            ['/residences', 'post', 'prix'],
+            [$residence, 'patch', 'prix'],
+            [$residence.'/hebergements', 'post', 'capacite_maximale'],
+            [$hebergement, 'patch', 'capacite_maximale'],
+        ] as [$path, $method, $field]) {
+            $response = $paths[$path][$method]['responses'][422];
+            $this->assertStringContainsString('invalides', $response['description']);
+            $example = $response['content']['application/json']['example'];
+            $this->assertSame([$example['message']], $example['errors'][$field]);
+        }
+
+        foreach (['/residences', $residence] as $path) {
+            $response = $paths[$path]['get']['responses'][429];
+            $this->assertStringContainsString('60 requêtes', $response['description']);
+            $this->assertGreaterThan(0, $response['headers']['Retry-After']['example']);
+            $this->assertSame('Trop de requêtes.', $response['content']['application/json']['example']['message']);
+        }
+    }
+
     public function test_production_environment_restricts_api_documentation(): void
     {
         $this->app->instance('env', 'production');

@@ -36,7 +36,7 @@ class ResidenceShowTest extends TestCase
             'capacite_maximale' => 2,
         ]);
 
-        $cottage->photos()->createMany([
+        $photos = $cottage->photos()->createMany([
             ['url' => 'https://example.test/photos/exterieur.jpg'],
             ['url' => 'https://example.test/photos/interieur.jpg'],
         ]);
@@ -62,9 +62,9 @@ class ResidenceShowTest extends TestCase
                         'type' => 'cottage',
                         'stock' => 3,
                         'capacite_maximale' => 4,
-                        'urls_photos' => [
-                            'https://example.test/photos/exterieur.jpg',
-                            'https://example.test/photos/interieur.jpg',
+                        'photos' => [
+                            ['id' => $photos[0]->id, 'url' => 'https://example.test/photos/exterieur.jpg'],
+                            ['id' => $photos[1]->id, 'url' => 'https://example.test/photos/interieur.jpg'],
                         ],
                     ],
                     [
@@ -73,7 +73,7 @@ class ResidenceShowTest extends TestCase
                         'type' => 'special',
                         'stock' => 4,
                         'capacite_maximale' => 2,
-                        'urls_photos' => [],
+                        'photos' => [],
                     ],
                 ],
             ]]);

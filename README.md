@@ -2,6 +2,12 @@
 
 API REST pour un catalogue de résidences de tourisme en Europe. Elle permet de rechercher et trier les résidences, de consulter leurs hébergements et leurs photos, et de gérer le catalogue en local avec les opérations d’écriture du bonus.
 
+## Démonstration en ligne
+
+La démonstration sera accessible pendant l’entretien. Vous pourrez consulter [le catalogue](https://tourism-api.medalibouk.com/api/residences) et tester les requêtes de lecture dans [la documentation interactive](https://tourism-api.medalibouk.com/docs/api).
+
+La démo est en lecture seule. Pour tester les créations, modifications et suppressions, utilisez l’installation locale.
+
 ## Démarrage local
 
 Installez Docker avec le plugin Docker Compose, puis exécutez cette commande à la racine du dépôt.
@@ -52,6 +58,9 @@ Une résidence dont le nom et la destination existent déjà est ignorée, avec 
 | `PATCH /api/residences/{residence}` | Modifie les champs fournis d’une résidence. |
 | `POST /api/residences/{residence}/hebergements` | Crée un hébergement pour la résidence. |
 | `PATCH /api/residences/{residence}/hebergements/{hebergement}` | Modifie un hébergement de la résidence. |
+| `DELETE /api/residences/{residence}` | Supprime la résidence, ses hébergements et leurs photos. |
+| `DELETE /api/residences/{residence}/hebergements/{hebergement}` | Supprime cet hébergement et ses photos. |
+| `DELETE /api/residences/{residence}/hebergements/{hebergement}/photos/{photo}` | Retire une photo de cet hébergement. |
 | `GET /docs/api` | Documentation interactive générée par Scramble. |
 | `GET /docs/api.json` | Spécification OpenAPI au format JSON. |
 
@@ -98,14 +107,36 @@ Les filtres `nom`, `destination` et `type_hebergement` sont facultatifs et se co
 
 Les liens de pagination conservent les filtres et les paramètres de tri.
 
-Le détail ajoute `description` et `hebergements` aux champs de la liste. Chaque hébergement expose `id`, `nom`, `type`, `stock`, `capacite_maximale` et `urls_photos`, un tableau d’URL. Un identifiant inconnu renvoie une réponse JSON `404`.
+Le détail ajoute `description` et `hebergements` aux champs de la liste. Un identifiant inconnu renvoie une réponse JSON `404`.
+
+Dans la fiche et les réponses de création ou de modification, chaque hébergement expose ses photos dans `photos`, par ordre d’ajout. Chaque objet contient l’identifiant utile pour la suppression et l’URL à afficher. Le tableau est vide si l’hébergement n’a aucune photo.
+
+```json
+{
+  "id": 34,
+  "nom": "Cottage du Lac",
+  "type": "cottage",
+  "stock": 3,
+  "capacite_maximale": 4,
+  "photos": [
+    {"id": 56, "url": "https://example.com/facade.jpg"},
+    {"id": 57, "url": "https://example.com/salon.jpg"}
+  ]
+}
+```
+
+Les clients qui lisaient `urls_photos` dans la réponse doivent désormais lire `photos[].url`. Le champ `urls_photos` reste réservé aux corps des requêtes `POST` et `PATCH` d’hébergement.
 
 ## Redis
 
 Compose démarre Redis 8 sur son réseau interne. Laravel s’y connecte avec `CACHE_STORE=redis` et `REDIS_HOST=redis`. MySQL conserve les données du catalogue. Le cache et les compteurs Redis sont recréés au fil des requêtes après un redémarrage de Redis.
 
-- **Cache de la liste par défaut.** Redis conserve pendant 60 secondes les 15 résultats de la première page sans filtre, triée par popularité décroissante, ainsi que `meta.total`. Une lecture servie depuis le cache n’interroge pas MySQL. Les écritures et le seeder invalident cette entrée après le commit MySQL. Les recherches filtrées et les autres pages sont calculées sur MySQL.
+- **Cache de la liste par défaut.** Redis conserve pendant 60 secondes les 15 résultats de la première page sans filtre, triée par popularité décroissante, ainsi que `meta.total`. Une lecture servie depuis le cache n’interroge pas MySQL. Les créations, modifications et suppressions de résidences ou d’hébergements ainsi que le seeder invalident cette entrée après le commit MySQL. Supprimer une photo préserve le cache de la liste, car les photos figurent uniquement dans le détail. Les recherches filtrées et les autres pages sont calculées sur MySQL.
 - **Limitation des requêtes.** Les routes `GET` de liste et de détail partagent un quota de 60 requêtes par minute et par IP. L’API indique le quota restant dans `X-RateLimit-Remaining` et renvoie `429` avec `Retry-After` quand le quota est atteint.
+
+[CatalogueObserver](app/Observers/CatalogueObserver.php) écoute les événements Eloquent `saved` et `deleted` des modèles `Residence` et `Hebergement`. Le service de cache attend le commit pour supprimer la clé. Lors d’une suppression en cascade, l’événement du parent suffit. Le seeder désactive les événements des modèles et invalide la liste une seule fois après le chargement.
+
+Les mises à jour et suppressions en masse via le Query Builder contournent cet observateur. Si vous ajoutez une telle opération, appelez explicitement `CacheListeResidencesService::invaliderApresCommit()` sur l’instance du service.
 
 Vérifiez que Redis répond avec `PONG`, puis consultez les en-têtes de la liste.
 
@@ -114,7 +145,7 @@ docker compose exec -T redis redis-cli ping
 curl -i 'http://127.0.0.1:8080/api/residences'
 ```
 
-## Création et modification (bonus)
+## Création, modification et suppression (bonus)
 
 Dans Compose, les opérations d’écriture sont accessibles en environnement `local`. Elles sont aussi disponibles en `testing` pour PHPUnit. Les autres environnements refusent les écritures. Les créations renvoient `201`, les modifications `200` et les corps invalides `422`. Un hébergement rattaché à une autre résidence donne `404`.
 
@@ -130,6 +161,20 @@ curl -X PATCH 'http://127.0.0.1:8080/api/residences/1/hebergements/2' \
   -H 'Content-Type: application/json' \
   -d '{"stock":3,"urls_photos":["https://example.com/photo.jpg"]}'
 ```
+
+### Suppression
+
+Dans Postman, ouvrez la fiche avec `GET /api/residences/{residence}` et relevez les identifiants dans `hebergements` et `photos`. Un remplacement de la liste par `PATCH` crée de nouveaux identifiants de photos.
+
+Les exemples suivants utilisent une résidence de test (12), son hébergement (34) et une photo (56). Adaptez les identifiants avant d’exécuter ces suppressions définitives.
+
+```sh
+curl -i -X DELETE http://127.0.0.1:8080/api/residences/12/hebergements/34/photos/56
+curl -i -X DELETE http://127.0.0.1:8080/api/residences/12/hebergements/34
+curl -i -X DELETE http://127.0.0.1:8080/api/residences/12
+```
+
+Chaque suppression réussie renvoie `204` sans corps. Une ressource absente, déjà supprimée ou rattachée à un autre parent renvoie `404`. MySQL supprime les enfants en cascade. Pour une photo, seule la référence dans le catalogue disparaît. Le fichier reste chez son hébergeur.
 
 ## Tests
 

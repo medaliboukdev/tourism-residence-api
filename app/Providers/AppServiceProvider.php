@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Hebergement;
+use App\Models\Residence;
+use App\Observers\CatalogueObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -22,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Residence::observe(CatalogueObserver::class);
+        Hebergement::observe(CatalogueObserver::class);
+
         RateLimiter::for('catalogue', static fn (Request $request): Limit => Limit::perMinute(60)->by($request->ip()));
     }
 }

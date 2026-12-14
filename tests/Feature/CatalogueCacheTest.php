@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Hebergement;
 use App\Models\Residence;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\RefreshMySqlTestDatabase;
@@ -64,6 +65,22 @@ class CatalogueCacheTest extends TestCase
         $this->getJson('/api/residences')->assertOk()->assertJsonPath('data.0.stock_total', 2);
         $this->patchJson('/api/residences/'.$residence, ['prix' => '90.00'])->assertOk();
         $this->getJson('/api/residences')->assertOk()->assertJsonPath('data.0.prix', '90.00');
+    }
+
+    public function test_direct_model_writes_refresh_the_list_only_after_commit(): void
+    {
+        $residence = Residence::factory()->create();
+        $hebergement = Hebergement::factory()->for($residence)->create(['stock' => 3]);
+        $this->getJson('/api/residences')->assertJsonPath('data.0.stock_total', 3);
+
+        DB::transaction(function () use ($hebergement): void {
+            $hebergement->update(['stock' => 7]);
+            $this->getJson('/api/residences')->assertJsonPath('data.0.stock_total', 3);
+        });
+
+        $this->getJson('/api/residences')->assertJsonPath('data.0.stock_total', 7);
+        $residence->delete();
+        $this->getJson('/api/residences')->assertJsonPath('meta.total', 0);
     }
 
     public function test_catalogue_reads_share_a_rate_limit_per_ip(): void

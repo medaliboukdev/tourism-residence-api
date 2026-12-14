@@ -43,9 +43,19 @@ class ApiDocumentationTest extends TestCase
             ...array_keys($properties), 'description', 'hebergements',
         ], array_keys($detailProperties));
 
-        $urlsPhotos = $response->json('components.schemas.HebergementResource.properties.urls_photos');
-        $this->assertSame('array', $urlsPhotos['type']);
-        $this->assertSame('string', $urlsPhotos['items']['type']);
+        $hebergementProperties = $response->json('components.schemas.HebergementResource.properties');
+        $this->assertArrayNotHasKey('urls_photos', $hebergementProperties);
+        $this->assertSame('array', $hebergementProperties['photos']['type']);
+        $photoSchema = basename($hebergementProperties['photos']['items']['$ref']);
+        $photoProperties = $response->json("components.schemas.$photoSchema.properties");
+        $this->assertSame('integer', $photoProperties['id']['type']);
+        $this->assertSame('string', $photoProperties['url']['type']);
+
+        $residence = '/residences/{residence}';
+        $hebergement = $residence.'/hebergements/{hebergement}';
+        foreach ([$residence, $hebergement, $hebergement.'/photos/{photo}'] as $path) {
+            $this->assertArrayHasKey(204, $response->json("paths.$path.delete.responses"));
+        }
     }
 
     public function test_production_environment_restricts_api_documentation(): void
@@ -81,6 +91,15 @@ class ApiDocumentationTest extends TestCase
 
             $this->assertEqualsCanonicalizing($required, $schemas[basename($schemaCreation)]['required']);
             $this->assertSame([], $schemas[basename($schemaModification)]['required'] ?? []);
+
+            if (in_array('stock', $required, true)) {
+                foreach ([$schemaCreation, $schemaModification] as $schema) {
+                    $properties = $schemas[basename($schema)]['properties'];
+                    $this->assertArrayNotHasKey('photos', $properties);
+                    $this->assertSame('array', $properties['urls_photos']['type']);
+                    $this->assertSame('string', $properties['urls_photos']['items']['type']);
+                }
+            }
         }
     }
 }

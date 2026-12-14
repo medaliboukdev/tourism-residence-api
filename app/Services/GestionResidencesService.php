@@ -8,8 +8,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class GestionResidencesService
 {
-    public function __construct(private readonly CacheListeResidencesService $cache) {}
-
     public function chargerDetail(Residence $residence): Residence
     {
         $residence->load([
@@ -24,7 +22,6 @@ final class GestionResidencesService
     public function creer(DonneesResidenceData $donnees): Residence
     {
         $residence = Residence::query()->create($donnees->attributs());
-        $this->cache->invaliderApresCommit();
 
         return $this->chargerDetail($residence);
     }
@@ -32,8 +29,12 @@ final class GestionResidencesService
     public function modifier(Residence $residence, DonneesResidenceData $donnees): Residence
     {
         $residence->update($donnees->attributs());
-        $this->cache->invaliderApresCommit();
 
         return $this->chargerDetail($residence);
+    }
+
+    public function supprimer(Residence $residence): void
+    {
+        $residence->delete();
     }
 }

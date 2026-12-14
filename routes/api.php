@@ -28,4 +28,18 @@ Route::middleware(AutoriserEcrituresCatalogueLocal::class)->group(function (): v
         ->whereNumber(['residence', 'hebergement'])
         ->scopeBindings()
         ->name('api.residences.hebergements.update');
+
+    Route::delete('residences/{residence}', [ResidenceController::class, 'destroy'])
+        ->whereNumber('residence')
+        ->name('api.residences.destroy')
+        ->missing(static fn () => response()->json(['message' => 'Résidence introuvable.'], 404));
+
+    Route::delete('residences/{residence}/hebergements/{hebergement}', [HebergementController::class, 'destroy'])
+        ->whereNumber(['residence', 'hebergement'])
+        ->scopeBindings()
+        ->name('api.residences.hebergements.destroy');
+    Route::delete('residences/{residence}/hebergements/{hebergement}/photos/{photo}', [HebergementController::class, 'destroyPhoto'])
+        ->whereNumber(['residence', 'hebergement', 'photo'])
+        ->scopeBindings()
+        ->name('api.residences.hebergements.photos.destroy');
 });

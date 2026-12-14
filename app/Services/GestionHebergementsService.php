@@ -9,14 +9,11 @@ use Illuminate\Support\Facades\DB;
 
 final class GestionHebergementsService
 {
-    public function __construct(private readonly CacheListeResidencesService $cache) {}
-
     public function creer(Residence $residence, DonneesHebergementData $donnees): Hebergement
     {
         return DB::transaction(function () use ($residence, $donnees): Hebergement {
             $hebergement = $residence->hebergements()->create($donnees->attributs());
             $this->ajouterPhotos($hebergement, $donnees->urlsPhotos ?? []);
-            $this->cache->invaliderApresCommit();
 
             return $hebergement->load('photos');
         });
@@ -33,10 +30,13 @@ final class GestionHebergementsService
                 $this->ajouterPhotos($hebergement, $donnees->urlsPhotos);
             }
 
-            $this->cache->invaliderApresCommit();
-
             return $hebergement->load('photos');
         });
+    }
+
+    public function supprimer(Hebergement $hebergement): void
+    {
+        $hebergement->delete();
     }
 
     /** @param list<string> $urls */

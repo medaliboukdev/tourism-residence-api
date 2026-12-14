@@ -11,6 +11,7 @@ use App\Models\Residence;
 use App\Services\GestionResidencesService;
 use App\Services\ListerResidencesService;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 
 class ResidenceController extends Controller
 {
@@ -37,5 +38,12 @@ class ResidenceController extends Controller
     public function update(ModifierResidenceRequest $request, Residence $residence): ResidenceDetailResource
     {
         return new ResidenceDetailResource($this->residences->modifier($residence, $request->donnees()));
+    }
+
+    public function destroy(Residence $residence): Response
+    {
+        $this->residences->supprimer($residence);
+
+        return response()->noContent();
     }
 }

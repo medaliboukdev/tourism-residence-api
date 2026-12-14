@@ -70,20 +70,23 @@ class CatalogueWriteTest extends TestCase
         $collection = '/api/residences/'.$residence->id.'/hebergements';
         $photos = ['https://example.test/facade.jpg', 'https://example.test/salon.jpg'];
 
-        $id = $this->postJson($collection, [
+        $creation = $this->postJson($collection, [
             'nom' => 'Cottage du Lac',
             'type' => 'eco-lodge',
             'stock' => 5,
             'capacite_maximale' => 4,
             'urls_photos' => $photos,
         ])->assertCreated()
-            ->assertJsonPath('data.urls_photos', $photos)
-            ->json('data.id');
+            ->assertJsonMissingPath('data.urls_photos')
+            ->assertJsonPath('data.photos.*.url', $photos)
+            ->assertJsonStructure(['data' => ['photos' => ['*' => ['id', 'url']]]]);
+
+        $id = $creation->json('data.id');
 
         $this->patchJson($collection.'/'.$id, ['stock' => 0])
             ->assertOk()
             ->assertJsonPath('data.stock', 0)
-            ->assertJsonPath('data.urls_photos', $photos);
+            ->assertJsonPath('data.photos', $creation->json('data.photos'));
 
         $this->patchJson($collection.'/'.$id, ['stock' => 99, 'urls_photos' => ['bad-url']])
             ->assertUnprocessable()
@@ -91,16 +94,17 @@ class CatalogueWriteTest extends TestCase
 
         $this->patchJson($collection.'/'.$id, ['urls_photos' => ['https://example.test/nouvelle.jpg']])
             ->assertOk()
-            ->assertJsonPath('data.urls_photos', ['https://example.test/nouvelle.jpg']);
+            ->assertJsonMissingPath('data.urls_photos')
+            ->assertJsonPath('data.photos.*.url', ['https://example.test/nouvelle.jpg']);
 
         $this->patchJson($collection.'/'.$id, ['urls_photos' => []])
             ->assertOk()
-            ->assertJsonPath('data.urls_photos', []);
+            ->assertJsonPath('data.photos', []);
 
         $this->getJson('/api/residences/'.$residence->id)
             ->assertOk()
             ->assertJsonPath('data.stock_total', 0)
-            ->assertJsonPath('data.hebergements.0.urls_photos', []);
+            ->assertJsonPath('data.hebergements.0.photos', []);
 
         $this->assertDatabaseCount('photos_hebergement', 0);
     }

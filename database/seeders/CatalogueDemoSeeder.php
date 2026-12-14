@@ -4,12 +4,15 @@ namespace Database\Seeders;
 
 use App\Models\Residence;
 use App\Services\CacheListeResidencesService;
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class CatalogueDemoSeeder extends Seeder
 {
+    use WithoutModelEvents;
+
     private const PHOTO_COTTAGE = 'https://images.pexels.com/photos/7953140/pexels-photo-7953140.jpeg?w=1200';
 
     private const PHOTO_CHALET = 'https://images.pexels.com/photos/6506309/pexels-photo-6506309.jpeg?w=1200';

@@ -18,8 +18,7 @@ class HebergementResource extends JsonResource
             'type' => $this->type,
             'stock' => $this->stock,
             'capacite_maximale' => $this->capacite_maximale,
-            /** @var list<string> */
-            'urls_photos' => $this->photos->pluck('url')->all(),
+            'photos' => PhotoHebergementResource::collection($this->photos),
         ];
     }
 }
